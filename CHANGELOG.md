@@ -34,6 +34,11 @@ Releases are cut by semantic-release from Conventional Commits.
   errors explain the expected form.
 - Boolean errors read "<Field> must be true or false." and point out a quoted "true"/"false" string.
 - Line-troubleshooting tools and the `kpn_grexx_planned_line` address fields use plain wording.
+- **The HTTP transport no longer exits on a malformed request (WYREAI-741).** The request
+  target was parsed against the client-supplied `Host` header, and a value that does not parse
+  (or a target such as `//`) threw inside the request listener before authentication. The
+  target is now parsed against a fixed base, so `Host` is no longer consulted, and a target
+  that still cannot be parsed gets a `400` JSON response while the server keeps running.
 - HTTP mode fails closed when `CONDUIT_S2S_SECRET` is empty or a known placeholder
   (CWE-306). `MCP_ALLOW_INSECURE_DEV=1` is the only bypass and listens on
   `127.0.0.1`. Gateway mode still rejects requests that omit Grexx credential headers.
