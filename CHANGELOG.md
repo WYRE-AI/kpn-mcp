@@ -25,6 +25,11 @@ Releases are cut by semantic-release from Conventional Commits.
 
 ### Added
 
+- 28 read-only Routit IRMA realtime tools (WYREAI-725), served by default with the
+  existing Grexx OAuth credentials. Requests follow the vendor XSDs. Four contact
+  and invoice tools carry the `sensitive` tier for gateway admin access. IRMA
+  responses mask SIM codes, eSIM codes, passwords, secrets, and voicemail codes.
+
 - 11 Grexx IRMA realtime tools built from the portal request XSDs: `kpn_grexx_carrier_info`,
   `kpn_grexx_radius_check`, `kpn_grexx_ras_check`, `kpn_grexx_start_line_diagnose`,
   `kpn_grexx_customer_data`, `kpn_grexx_order_summary`, `kpn_grexx_get_sim`,

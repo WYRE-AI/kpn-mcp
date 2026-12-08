@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<GetMobileSubscriptionTotalUsageResponse_V1>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <CustomerId>234567</CustomerId>
+  <MobileBundleInfoUsage>
+    <MobileBundleInfoUsage_V1>
+      <DataBundleValue>2048</DataBundleValue>
+      <DataCurrentValue>1024</DataCurrentValue>
+      <UomData>Euro</UomData>
+      <ProductName>Fiber 100</ProductName>
+    </MobileBundleInfoUsage_V1>
+  </MobileBundleInfoUsage>
+</GetMobileSubscriptionTotalUsageResponse_V1>

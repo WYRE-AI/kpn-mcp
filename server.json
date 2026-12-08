@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.WYRE-AI/kpn-mcp",
   "title": "KPN Grexx",
-  "description": "KPN IRMA on Grexx: address checks, prequalification, customers, orders, mobile and line tools.",
+  "description": "KPN Grexx and Routit IRMA realtime tools for addresses, orders, mobile, cloud and billing.",
   "repository": {
     "url": "https://github.com/WYRE-AI/kpn-mcp",
     "source": "github"
@@ -45,7 +45,7 @@
         },
         {
           "name": "KPN_LEGACY_DEVELOPER_API",
-          "description": "Set to 1 to also register the developer.kpn.com tools (disturbances, availability, SIM swap, MSM). Default is Grexx only.",
+          "description": "Set to 1 to also register the developer.kpn.com tools (disturbances, availability, SIM swap, MSM). Default includes Grexx and Routit IRMA tools.",
           "isRequired": false,
           "format": "string"
         },

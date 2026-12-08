@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<GetVpsTemplatesResponse_V1>
+  <VpsTemplates>
+    <VpsTemplate_V1>
+      <Id>1</Id>
+      <VpsOperatingSystemId>1</VpsOperatingSystemId>
+      <VpsControlPanelId>1</VpsControlPanelId>
+      <IsSupported>true</IsSupported>
+    </VpsTemplate_V1>
+  </VpsTemplates>
+</GetVpsTemplatesResponse_V1>

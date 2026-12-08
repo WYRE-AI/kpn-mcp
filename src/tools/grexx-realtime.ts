@@ -11,7 +11,7 @@
  */
 import type { Tool } from "@modelcontextprotocol/server";
 
-export type GrexxFieldType = "string" | "integer" | "boolean" | "dateTime" | "integerList";
+export type GrexxFieldType = "string" | "integer" | "boolean" | "dateTime" | "integerList" | "object" | "xsString";
 
 export interface GrexxField {
   /** Tool argument name. */
@@ -22,7 +22,13 @@ export interface GrexxField {
   description: string;
   required?: boolean;
   enum?: readonly string[];
-  /** Strings: full-match pattern, checked after trimming. */
+  nullable?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  fields?: GrexxField[];
+  /** integerList: lower bound for each xs:int. Defaults to 1 for legacy specs. */
+  itemMin?: number;
+  /** Full-match pattern. Legacy strings are trimmed before matching. */
   pattern?: RegExp;
   /** Strings: remove spaces and upper-case (Dutch postcodes). */
   postcode?: boolean;
@@ -237,6 +243,11 @@ export const GREXX_REALTIME_SPECS: GrexxRealtimeSpec[] = [
 ];
 
 function fieldSchema(field: GrexxField): Record<string, unknown> {
+  const schema = nonNullFieldSchema(field);
+  return field.nullable ? { anyOf: [schema, { type: "null" }] } : schema;
+}
+
+function nonNullFieldSchema(field: GrexxField): Record<string, unknown> {
   const description = field.description;
   switch (field.type) {
     case "integer":
@@ -246,10 +257,40 @@ function fieldSchema(field: GrexxField): Record<string, unknown> {
     case "dateTime":
       return { type: "string", format: "date-time", description };
     case "integerList":
-      return { type: "array", description, items: { type: "integer", minimum: 1 }, minItems: field.min, maxItems: field.max };
+      return {
+        type: "array",
+        description,
+        items: field.itemMin === undefined
+          ? { type: "integer", minimum: 1 }
+          : { type: "integer", minimum: field.itemMin, maximum: 2147483647 },
+        minItems: field.min,
+        maxItems: field.max,
+      };
+    case "object":
+      return { ...objectSchema(field.fields ?? []), description };
+    case "xsString":
+      return {
+        type: "string", description,
+        ...(field.enum ? { enum: [...field.enum] } : {}),
+        ...(field.pattern ? { pattern: field.pattern.source } : {}),
+        ...(field.minLength !== undefined ? { minLength: field.minLength } : {}),
+        ...(field.maxLength !== undefined ? { maxLength: field.maxLength } : {}),
+      };
     default:
       return { type: "string", description, ...(field.enum ? { enum: [...field.enum] } : {}) };
   }
+}
+
+function objectSchema(fields: GrexxField[]): Tool["inputSchema"] {
+  return {
+    type: "object",
+    properties: Object.fromEntries(
+      fields.map((field) => [field.arg, fieldSchema(field)])
+    ) as NonNullable<Tool["inputSchema"]["properties"]>,
+    ...(fields.some((field) => field.required)
+      ? { required: fields.filter((field) => field.required).map((field) => field.arg) }
+      : {}),
+  };
 }
 
 /** Build the MCP tool definition for a spec. */
@@ -258,15 +299,7 @@ export function realtimeTool(spec: GrexxRealtimeSpec): Tool {
   return {
     name: spec.tool,
     description: spec.description,
-    inputSchema: {
-      type: "object",
-      properties: Object.fromEntries(
-        spec.fields.map((field) => [field.arg, fieldSchema(field)])
-      ) as NonNullable<Tool["inputSchema"]["properties"]>,
-      ...(spec.fields.some((field) => field.required)
-        ? { required: spec.fields.filter((field) => field.required).map((field) => field.arg) }
-        : {}),
-    },
+    inputSchema: objectSchema(spec.fields),
     annotations: readOnly
       ? { readOnlyHint: true, openWorldHint: true, idempotentHint: true }
       : { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: false },

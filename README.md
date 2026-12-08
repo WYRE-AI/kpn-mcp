@@ -10,7 +10,9 @@ with the same tool list for every caller. Ships as a GHCR container only (no MCP
 The client is [`@wyre-ai/node-kpn`](https://github.com/WYRE-AI/node-kpn) (Grexx export).
 Contract: [`docs/GREXX.md`](docs/GREXX.md).
 
-## Tools (15, flat)
+## Tools (43 by default)
+
+### Grexx tools (15)
 
 - `kpn_grexx_test_connection`: the SDK mints an OAuth client-credentials token and posts a
   `ZipCodeCheckRequest_V6` probe for the public reference address 1012JS 1 (portfolio All).
@@ -38,6 +40,51 @@ notifications are not exposed.
 Set `KPN_LEGACY_DEVELOPER_API=1` to also serve the previous 23 developer.kpn.com tools
 (disturbances, availability, SIM swap, MSM). They are absent from the default list.
 See `docs/DESIGN.md` for that catalog. Gated MSM writes still require confirmation.
+
+### Routit IRMA tools
+
+These 28 read-only tools use the same Grexx OAuth credentials and `POST /realtime`.
+The gateway should restrict tools in the `sensitive` tier to admins.
+
+| Wire name | IRMA message | Tier | Description |
+|---|---|---|---|
+| `irma_product_price_details` | `ProductPriceDetailsRequest_V2` | read | Read product prices. |
+| `irma_related_products` | `RelatedProductsRequest_V1` | read | Find related products. |
+| `irma_upgrade_info` | `GetUpgradeInfoRequest_V1` | read | Read upgrade information. |
+| `irma_planned_line` | `PlannedLineRequest_V3` | read | Read planned line details. |
+| `irma_cuf_overview` | `CufOverviewRequest_V1` | read | Read the CUF overview. |
+| `irma_clean_internet_info` | `GetCleanInternetInfoRequest_V1` | read | Read Clean Internet details. |
+| `irma_monthly_usage` | `GetMonthlyUsageRequest_V2` | read | Read monthly usage. |
+| `irma_mobile_total_usage` | `GetMobileSubscriptionTotalUsageRequest_V1` | read | Read total mobile subscription usage. |
+| `irma_voip_usage` | `GetVoipUsageRequest_V1` | read | Read VoIP usage. |
+| `irma_voip_total_usage` | `GetVoipTotalUsageRequest_V1` | read | Read total VoIP usage. |
+| `irma_mobile_call_forwardings` | `GetMobileCallForwardingsRequest_V1` | read | Read mobile call forwarding settings. |
+| `irma_mobile_preferences` | `GetMobilePreferencesRequest_V1` | read | Read mobile preferences. |
+| `irma_mobile_fixed_ip` | `GetMobileFixedIPRequest_V1` | read | Read mobile fixed IP details. |
+| `irma_mobile_module` | `GetMobileModuleRequest_V1` | read | Read mobile module details. |
+| `irma_hip_phone_number_orders` | `GetHipPhoneNumberOrdersRequest_V1` | read | Read phone number order details. |
+| `irma_cloud_tenant` | `CloudTenantRequest_V2` | read | Read cloud tenant details. |
+| `irma_ms_tenant_exists` | `MicrosoftTenantExistsCheckRequest_V1` | read | Check whether a tenant exists. |
+| `irma_ms_tenant_availability` | `MicrosoftTenantAvailabilityCheckRequest_V1` | read | Check tenant name availability. |
+| `irma_ms_tenant_domain_ownership` | `MicrosoftTenantDomainOwnershipCheckRequest_V1` | read | Check tenant domain ownership. |
+| `irma_ms_subscription_end_date` | `MicrosoftProductOrderLineSubscriptionEndDateRequest_V1` | read | Read the subscription end date. |
+| `irma_vps_templates` | `GetVpsTemplatesRequest_V1` | read | List VPS templates. |
+| `irma_alarm247_select_options` | `Alarm247SelectOptionsRequest_V1` | read | List Alarm247 options. |
+| `irma_camera_verification_select_options` | `CameraVerificationSelectOptionsRequest_V1` | read | List camera verification options. |
+| `irma_router_access_list_select_options` | `RouterAccessListSelectOptionsRequest_V1` | read | List router access options. |
+| `irma_get_contact` | `GetContactRequest_V1` | sensitive | Read a contact. |
+| `irma_search_contacts` | `GetContactsByCustomerIdAndSearchParametersRequest_V1` | sensitive | Search customer contacts. |
+| `irma_list_invoices` | `CustomerInvoiceCatalogRequest_V1` | sensitive | List customer invoices. |
+| `irma_get_invoice_document` | `CustomerInvoiceDocumentRequest_V1` | sensitive | Read an invoice document. |
+
+Responses mask `Pin`, `Puk`, and `Puc` (including a trailing digit), eSIM
+`ActivationCode` and `ConfirmationCode`, keys ending in `Password` or `Secret`,
+and `VoicemailPin` and `VoicemailCode`. Matching is case-insensitive, including
+in nested response data.
+
+The sidecar never builds a `/interfaces/routit/` URL and refuses one from either source:
+`X-Grexx-Api-Url` must use a path under `/interfaces/kpn/`, and a `KPN_GREXX_BASE_URL`
+under `/interfaces/routit/` fails the tool call before any request is sent.
 
 ## Credentials
 
@@ -161,7 +208,7 @@ node dist/index.js                        # stdio (default)
 CONDUIT_S2S_SECRET="$CONDUIT_S2S_SECRET" MCP_TRANSPORT=http node dist/index.js
 # Local HTTP only, without a service-to-service secret (always binds 127.0.0.1)
 MCP_ALLOW_INSECURE_DEV=1 MCP_TRANSPORT=http node dist/index.js
-npm run smoke                             # both protocol eras serve the same Grexx tools
+npm run smoke                             # both protocol eras serve the same default tools
 ```
 
 Docker (linux/amd64 per fleet law). The image listens on `0.0.0.0` inside the

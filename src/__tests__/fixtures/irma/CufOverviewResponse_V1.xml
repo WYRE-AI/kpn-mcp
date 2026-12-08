@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8'?>
+<CufOverviewResponse_V1>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <CufOverviewOrders>
+    <Skip>0</Skip>
+    <Take>10</Take>
+    <TotalNumberOfRecords>1</TotalNumberOfRecords>
+    <Results>
+      <CufOverviewOrder_V1>
+        <OrderId>123456</OrderId>
+        <PartnerId>345678</PartnerId>
+        <CustomerId>234567</CustomerId>
+        <CustomerName>Example Record</CustomerName>
+        <ProductId>DEMO-102</ProductId>
+        <ProductName>Fiber 100</ProductName>
+        <CopperOffEndOfLifeDate>2026-12-15T00:00:00Z</CopperOffEndOfLifeDate>
+        <HasPermission>true</HasPermission>
+        <CufOverviewFtthState>Available</CufOverviewFtthState>
+        <FtthDateActive>2026-12-15T00:00:00Z</FtthDateActive>
+        <CufOverviewAction>NoActionRequired</CufOverviewAction>
+        <CopperOrderDateTerminated>2026-12-15T00:00:00Z</CopperOrderDateTerminated>
+        <FtthOrderId>1</FtthOrderId>
+        <HasMultipleRoomNumbers>false</HasMultipleRoomNumbers>
+        <HasPlannedLine>false</HasPlannedLine>
+      </CufOverviewOrder_V1>
+    </Results>
+  </CufOverviewOrders>
+</CufOverviewResponse_V1>

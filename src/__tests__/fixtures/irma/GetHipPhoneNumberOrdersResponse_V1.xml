@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<GetHipPhoneNumberOrdersResponse_V1>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <Result>
+    <HipPhoneNumberOrderData_V3>
+      <OrderId>123456</OrderId>
+      <ParentOrderId>456789</ParentOrderId>
+      <CustomerId>234567</CustomerId>
+      <HouseNr>1</HouseNr>
+      <PhoneNumber>+12025550101</PhoneNumber>
+      <IsListedInPhoneBook>false</IsListedInPhoneBook>
+      <PhoneNumberCount>1</PhoneNumberCount>
+      <PortingBlockingCode>1</PortingBlockingCode>
+      <PlannedPortingDate>2026-12-15T00:00:00Z</PlannedPortingDate>
+      <FirstPossiblePortingDate>2026-12-15T00:00:00Z</FirstPossiblePortingDate>
+      <ContractTerminationDate>2026-12-15</ContractTerminationDate>
+      <ContractTerminationDuration>1</ContractTerminationDuration>
+    </HipPhoneNumberOrderData_V3>
+  </Result>
+</GetHipPhoneNumberOrdersResponse_V1>

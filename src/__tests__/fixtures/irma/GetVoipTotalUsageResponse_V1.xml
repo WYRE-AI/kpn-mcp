@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<GetVoipTotalUsageResponse_V1>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <CustomerId>234567</CustomerId>
+  <VoipUsages>
+    <VoipUsage_V1>
+      <PhoneNumber>+12025550101</PhoneNumber>
+      <CountCalls>3</CountCalls>
+      <Amount>0.15</Amount>
+      <DurationInSeconds>240</DurationInSeconds>
+    </VoipUsage_V1>
+  </VoipUsages>
+</GetVoipTotalUsageResponse_V1>

@@ -29,14 +29,15 @@ import { NO_ELICITATION, type ElicitationContext } from "../elicitation.js";
 import { LEGACY_DEVELOPER_API_ENABLED, LEGACY_TOOLS, TOOLS } from "../tools/index.js";
 import { GREXX_HANDLERS, type GrexxToolHandler } from "./grexx.js";
 import { ninaErrorFromResponse } from "./grexx-realtime.js";
+import { IRMA_HANDLERS } from "./irma-realtime.js";
 import { CORE_HANDLERS } from "./core.js";
 import { MOBILE_READ_HANDLERS } from "./mobile-read.js";
 import { MOBILE_WRITE_HANDLERS } from "./mobile-write.js";
 import { NETWORK_HANDLERS } from "./network.js";
 import { errorResult, ToolInputError, type ToolHandler, type ToolResult } from "./results.js";
 
-function mergeHandlers(maps: Array<Record<string, ToolHandler>>): Record<string, ToolHandler> {
-  const merged: Record<string, ToolHandler> = {};
+function mergeHandlers<Handler>(maps: Array<Record<string, Handler>>): Record<string, Handler> {
+  const merged: Record<string, Handler> = {};
   for (const map of maps) {
     for (const [name, handler] of Object.entries(map)) {
       if (Object.hasOwn(merged, name)) throw new Error(`Duplicate handler for tool "${name}".`);
@@ -53,8 +54,14 @@ const LEGACY_HANDLERS = mergeHandlers([
   MOBILE_WRITE_HANDLERS,
 ]);
 
+const REALTIME_HANDLERS = mergeHandlers([GREXX_HANDLERS, IRMA_HANDLERS]);
+
+export function isGrexxTool(name: string): boolean {
+  return name.startsWith("kpn_grexx_") || name.startsWith("irma_");
+}
+
 for (const tool of TOOLS) {
-  const handlers = tool.name.startsWith("kpn_grexx_") ? GREXX_HANDLERS : LEGACY_HANDLERS;
+  const handlers = isGrexxTool(tool.name) ? REALTIME_HANDLERS : LEGACY_HANDLERS;
   if (!Object.hasOwn(handlers, tool.name)) {
     throw new Error(`Tool "${tool.name}" has no handler.`);
   }
@@ -64,7 +71,7 @@ for (const tool of LEGACY_TOOLS) {
     throw new Error(`Legacy tool "${tool.name}" has no handler.`);
   }
 }
-for (const name of Object.keys(GREXX_HANDLERS)) {
+for (const name of Object.keys(REALTIME_HANDLERS)) {
   if (Object.hasOwn(LEGACY_HANDLERS, name)) {
     throw new Error(`Grexx tool "${name}" collides with a legacy tool.`);
   }
@@ -196,10 +203,10 @@ export async function handleGrexxToolCall(
   name: string,
   args: Record<string, unknown>
 ): Promise<ToolResult | InputRequiredResult> {
-  if (!Object.hasOwn(GREXX_HANDLERS, name)) {
+  if (!Object.hasOwn(REALTIME_HANDLERS, name)) {
     return errorResult(`Unknown tool: ${name}`);
   }
-  return runHandler(GREXX_HANDLERS[name], client, name, args, NO_ELICITATION, (error) =>
+  return runHandler(REALTIME_HANDLERS[name], client, name, args, NO_ELICITATION, (error) =>
     describeGrexxError(error as GrexxError, name)
   );
 }
@@ -214,7 +221,7 @@ export async function handleToolCall(
   args: Record<string, unknown>,
   elicitation: ElicitationContext = NO_ELICITATION
 ): Promise<ToolResult | InputRequiredResult> {
-  if (Object.hasOwn(GREXX_HANDLERS, name)) {
+  if (Object.hasOwn(REALTIME_HANDLERS, name)) {
     if (!clients.grexx) {
       return errorResult(
         "Missing Grexx credentials. Set KPN_GREXX_USERNAME and KPN_GREXX_PASSWORD (env mode) or " +

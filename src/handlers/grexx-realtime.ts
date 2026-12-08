@@ -9,6 +9,7 @@
  */
 import {
   GrexxError,
+  escapeXml,
   parseGrexxError,
   parseXml,
   type GrexxClient,
@@ -47,8 +48,19 @@ function readInteger(field: GrexxField, value: unknown): number {
 }
 
 function readString(field: GrexxField, value: unknown): string {
-  if (typeof value !== "string" || value.trim() === "") fail(field, "must be a non-empty string.");
-  const text = field.postcode ? value.replace(/\s+/g, "").toUpperCase() : value.trim();
+  if (typeof value !== "string" || (field.type !== "xsString" && value.trim() === "")) {
+    fail(field, field.type === "xsString" ? "must be a string." : "must be a non-empty string.");
+  }
+  let text = value;
+  if (field.type !== "xsString") {
+    text = field.postcode ? value.replace(/\s+/g, "").toUpperCase() : value.trim();
+  }
+  if (field.minLength !== undefined && [...text].length < field.minLength) {
+    fail(field, `needs at least ${field.minLength} character(s).`);
+  }
+  if (field.maxLength !== undefined && [...text].length > field.maxLength) {
+    fail(field, `allows at most ${field.maxLength} characters.`);
+  }
   if (field.enum && !field.enum.includes(text)) fail(field, `must be one of: ${field.enum.join(", ")}.`);
   if (field.pattern && !field.pattern.test(text)) fail(field, `does not match ${field.pattern.source}.`);
   return text;
@@ -57,7 +69,8 @@ function readString(field: GrexxField, value: unknown): string {
 /** Convert one argument to its XSD value; undefined when the optional argument is absent. */
 function readField(field: GrexxField, args: Record<string, unknown>): XmlValue {
   const value = args[field.arg];
-  if (value === undefined || value === null || value === "") {
+  if (value === null && field.nullable) return null;
+  if (value === undefined || value === null || (value === "" && field.type !== "xsString")) {
     if (field.required) fail(field, "is required.");
     return undefined;
   }
@@ -78,37 +91,62 @@ function readField(field: GrexxField, args: Record<string, unknown>): XmlValue {
       if (!Array.isArray(value)) fail(field, "must be an array.");
       if (field.min !== undefined && value.length < field.min) fail(field, `needs at least ${field.min} item(s).`);
       if (field.max !== undefined && value.length > field.max) fail(field, `allows at most ${field.max} items.`);
-      const items = value.map((item) => readInteger({ ...field, min: 1, max: undefined }, item));
+      const items = value.map((item) => readInteger({ ...field, min: field.itemMin ?? 1, max: undefined }, item));
       return { [field.item ?? field.element]: items };
     }
+    case "object":
+      if (value === null || typeof value !== "object" || Array.isArray(value)) fail(field, "must be an object.");
+      return readFields(field.fields ?? [], asRecord(value));
     default:
       return readString(field, value);
   }
 }
 
-/** Validate tool arguments and build the request body in XSD element order. */
-export function buildRealtimeBody(spec: GrexxRealtimeSpec, args: Record<string, unknown>): Record<string, XmlValue> {
+function readFields(fields: GrexxField[], args: Record<string, unknown>): Record<string, XmlValue> {
   const body: Record<string, XmlValue> = {};
-  for (const field of spec.fields) {
+  for (const field of fields) {
     const value = readField(field, args);
     if (value !== undefined) body[field.element] = value;
   }
+  return body;
+}
+
+/** Validate tool arguments and build the request body in XSD element order. */
+export function buildRealtimeBody(spec: GrexxRealtimeSpec, args: Record<string, unknown>): Record<string, XmlValue> {
+  const body = readFields(spec.fields, args);
   const problem = spec.check?.(args);
   if (problem) throw new ToolInputError(problem);
   return body;
 }
 
+function containsNil(value: XmlValue): boolean {
+  if (value === null) return true;
+  return typeof value === "object" && Object.values(value).some(containsNil);
+}
+
+// The SDK omits null elements when it serializes object bodies. Explicit nils
+// need an XML body to satisfy required, nillable XSD elements.
+function renderNillableElement(name: string, value: XmlValue): string {
+  if (value === undefined) return "";
+  if (value === null) return `<${name} xsi:nil="true"/>`;
+  if (Array.isArray(value)) return value.map((item) => renderNillableElement(name, item)).join("");
+  const content = typeof value === "object"
+    ? Object.entries(value).map(([key, child]) => renderNillableElement(key, child)).join("")
+    : escapeXml(String(value));
+  return `<${name}>${content}</${name}>`;
+}
+
 /** Copy of `value` with every secret leaf replaced by MASK; reports whether anything was masked. */
-export function maskSecrets(value: unknown, state = { masked: false }): unknown {
-  if (Array.isArray(value)) return value.map((item) => maskSecrets(item, state));
+export function maskSecrets(value: unknown, state = { masked: false }, secretKey = SECRET_KEY): unknown {
+  if (Array.isArray(value)) return value.map((item) => maskSecrets(item, state, secretKey));
   if (value === null || typeof value !== "object") return value;
   const out: Record<string, unknown> = {};
   for (const [key, inner] of Object.entries(value)) {
-    if (SECRET_KEY.test(key) && typeof inner === "string" && inner !== "") {
+    if (secretKey.test(key) && typeof inner === "string" && inner !== "") {
       out[key] = MASK;
       state.masked = true;
     } else {
-      out[key] = maskSecrets(inner, state);
+      out[key] = maskSecrets(inner, state, secretKey);
     }
   }
   return out;
@@ -155,10 +193,16 @@ export function ninaErrorFromResponse(error: GrexxError): GrexxError | undefined
 export async function callRealtime(
   client: GrexxClient,
   spec: GrexxRealtimeSpec,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  secretKey = SECRET_KEY
 ): Promise<ToolResult> {
   const body = buildRealtimeBody(spec, args);
-  const result = await client.postRealtime(spec.request, body, { idempotent: spec.readOnly !== false });
+  const payload = containsNil(body)
+    ? `<${spec.request} xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">` +
+      Object.entries(body).map(([name, value]) => renderNillableElement(name, value)).join("") +
+      `</${spec.request}>`
+    : body;
+  const result = await client.postRealtime(spec.request, payload, { idempotent: spec.readOnly !== false });
   const rejected = ninaError(result.document, result.requestId);
   if (rejected) throw rejected;
   if (result.rootElement !== spec.response) {
@@ -176,7 +220,7 @@ export async function callRealtime(
   // Status is reported as code/messages; the rest is the call's payload.
   const data = Object.fromEntries(Object.entries(root).filter(([key]) => key !== "Status"));
   const state = { masked: false };
-  const masked = maskSecrets(data, state);
+  const masked = maskSecrets(data, state, secretKey);
   const output = {
     request: spec.request,
     response: result.rootElement,

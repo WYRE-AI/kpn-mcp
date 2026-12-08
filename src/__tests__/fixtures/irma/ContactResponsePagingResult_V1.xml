@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ContactResponsePagingResult_V1>
+  <Items>
+    <ContactResponse_V1>
+      <ContactId>345678</ContactId>
+      <DisplayName>Example Contact</DisplayName>
+      <Email>contact@example.invalid</Email>
+      <Phone1>+12025550102</Phone1>
+      <NotificationPreferences>
+        <EnabledSystemNotifications>Primary</EnabledSystemNotifications>
+        <EnabledThresholdAlerts>CustomerVoipBlockingLimit</EnabledThresholdAlerts>
+      </NotificationPreferences>
+    </ContactResponse_V1>
+  </Items>
+  <PagingResult>
+    <Count>1</Count>
+    <Total>1</Total>
+    <Offset>0</Offset>
+    <Limit>10</Limit>
+  </PagingResult>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+</ContactResponsePagingResult_V1>

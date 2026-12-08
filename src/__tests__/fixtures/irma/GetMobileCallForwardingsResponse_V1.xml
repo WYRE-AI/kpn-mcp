@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<GetMobileCallForwardingsResponse_V1>
+  <CallForwardings>
+    <CallForwardingOnNoReply>
+      <PhoneNumber>+12025550101</PhoneNumber>
+      <Pending>false</Pending>
+    </CallForwardingOnNoReply>
+  </CallForwardings>
+</GetMobileCallForwardingsResponse_V1>

@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<CloudTenantResponse_V2>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <CloudTenant>
+    <TenantName>example.onmicrosoft.com</TenantName>
+    <TenantId>01234567-89ab-cdef-0123-456789abcdef</TenantId>
+    <FirstName>Sample</FirstName>
+    <LastName>Contact</LastName>
+    <EmailAddress>contact@example.invalid</EmailAddress>
+  </CloudTenant>
+</CloudTenantResponse_V2>
