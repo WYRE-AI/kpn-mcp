@@ -136,17 +136,17 @@ function renderNillableElement(name: string, value: XmlValue): string {
   return `<${name}>${content}</${name}>`;
 }
 
-/** Copy of `value` with every secret leaf replaced by MASK; reports whether anything was masked. */
-export function maskSecrets(value: unknown, state = { masked: false }, secretKey = SECRET_KEY): unknown {
-  if (Array.isArray(value)) return value.map((item) => maskSecrets(item, state, secretKey));
+/** Copy of `value` with secrets replaced by MASK, recording whether anything was masked. */
+export function maskSecrets(value: unknown, state = { masked: false }, secretKey = SECRET_KEY, wholeValue = false): unknown {
+  if (Array.isArray(value)) return value.map((item) => maskSecrets(item, state, secretKey, wholeValue));
   if (value === null || typeof value !== "object") return value;
   const out: Record<string, unknown> = {};
   for (const [key, inner] of Object.entries(value)) {
-    if (secretKey.test(key) && typeof inner === "string" && inner !== "") {
+    if (secretKey.test(key) && inner !== "" && (wholeValue || typeof inner === "string")) {
       out[key] = MASK;
       state.masked = true;
     } else {
-      out[key] = maskSecrets(inner, state, secretKey);
+      out[key] = maskSecrets(inner, state, secretKey, wholeValue);
     }
   }
   return out;
@@ -194,7 +194,8 @@ export async function callRealtime(
   client: GrexxClient,
   spec: GrexxRealtimeSpec,
   args: Record<string, unknown>,
-  secretKey = SECRET_KEY
+  secretKey = SECRET_KEY,
+  options: { wholeValue?: boolean; checkResponse?: (root: Record<string, unknown>) => string | undefined } = {}
 ): Promise<ToolResult> {
   const body = buildRealtimeBody(spec, args);
   const payload = containsNil(body)
@@ -216,11 +217,13 @@ export async function callRealtime(
     );
   }
   const root = asRecord(result.document[result.rootElement]);
+  const responseError = options.checkResponse?.(root);
+  if (responseError) return errorResult(responseError);
 
   // Status is reported as code/messages; the rest is the call's payload.
   const data = Object.fromEntries(Object.entries(root).filter(([key]) => key !== "Status"));
   const state = { masked: false };
-  const masked = maskSecrets(data, state, secretKey);
+  const masked = maskSecrets(data, state, secretKey, options.wholeValue);
   const output = {
     request: spec.request,
     response: result.rootElement,

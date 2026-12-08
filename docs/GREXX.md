@@ -86,7 +86,9 @@ The `irma_*` tools are defined in [src/tools/irma-realtime.ts](../src/tools/irma
 from the vendor realtime XSDs. They share the Grexx OAuth client and `POST /realtime`.
 Per-connection API paths must be under `/interfaces/kpn/`, and a `KPN_GREXX_BASE_URL` under
 `/interfaces/routit/` is refused before any request is sent. The [README tool table](../README.md#routit-irma-tools)
-lists the messages and tiers. The gateway should restrict the `sensitive` tier to admins.
+lists the messages and tiers. The gateway must classify the sensitive tool names in its own
+configuration (WYREAI-2034). `_meta["ai.wyre/tier"]` is advisory metadata only and is not
+enforced by this server or read by the gateway today.
 
 ## Not registered
 

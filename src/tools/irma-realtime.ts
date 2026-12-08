@@ -3,7 +3,7 @@ import type { Tool } from "@modelcontextprotocol/server";
 import { realtimeTool, type GrexxRealtimeSpec } from "./grexx-realtime.js";
 
 export type IrmaTier = "read" | "sensitive";
-export type IrmaRealtimeSpec = GrexxRealtimeSpec & { tier: IrmaTier };
+export type IrmaRealtimeSpec = GrexxRealtimeSpec & { tier: IrmaTier; maxInlineBytes?: number };
 
 export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
   {
@@ -44,10 +44,10 @@ export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
     tier: "read",
     description: "Read planned line details (IRMA PlannedLineRequest_V3).",
     fields: [
-      { arg: "zipCode", element: "ZipCode", type: "xsString", description: "Postal code." },
+      { arg: "zipCode", element: "ZipCode", type: "xsString", maxLength: 10, description: "Postal code." },
       { arg: "houseNr", element: "HouseNr", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "House number." },
-      { arg: "houseNrExtension", element: "HouseNrExtension", type: "xsString", description: "House number extension." },
-      { arg: "roomNumber", element: "RoomNumber", type: "xsString", description: "Room number." },
+      { arg: "houseNrExtension", element: "HouseNrExtension", type: "xsString", maxLength: 10, description: "House number extension." },
+      { arg: "roomNumber", element: "RoomNumber", type: "xsString", maxLength: 20, description: "Room number." },
       { arg: "isRoomNumberKnown", element: "IsRoomNumberKnown", type: "boolean", required: true, description: "Whether the room number is known." },
     ],
   },
@@ -84,12 +84,12 @@ export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
     tool: "irma_monthly_usage",
     request: "GetMonthlyUsageRequest_V2",
     response: "GetMonthlyUsageResponse_V2",
-    tier: "read",
-    description: "Read monthly usage (IRMA GetMonthlyUsageRequest_V2).",
+    tier: "sensitive",
+    description: "Sensitive (usage data). Read monthly usage (IRMA GetMonthlyUsageRequest_V2). The returned ExportUrl is a short-lived download link (valid ~5 minutes per the spec) that may work without a login and expose per-number usage data. Treat the link as sensitive. Tier is advisory; the gateway must classify this tool.",
     fields: [
       { arg: "year", element: "Year", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "Usage year." },
       { arg: "month", element: "Month", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "Usage month." },
-      { arg: "type", element: "Type", type: "xsString", required: true, description: "Usage type, VoIP or Mobile." },
+      { arg: "type", element: "Type", type: "xsString", required: true, maxLength: 10, enum: ["VoIP", "Mobile"], description: "Usage type, VoIP or Mobile." },
     ],
   },
   {
@@ -177,8 +177,8 @@ export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
     tool: "irma_cloud_tenant",
     request: "CloudTenantRequest_V2",
     response: "CloudTenantResponse_V2",
-    tier: "read",
-    description: "Read cloud tenant details (IRMA CloudTenantRequest_V2).",
+    tier: "sensitive",
+    description: "Sensitive (PII). Read cloud tenant details (IRMA CloudTenantRequest_V2), including FirstName, LastName, and EmailAddress. Tier is advisory; the gateway must classify this tool.",
     fields: [
       { arg: "customerId", element: "CustomerId", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "IRMA customer ID." },
     ],
@@ -223,7 +223,7 @@ export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
     description: "Read the subscription end date (IRMA MicrosoftProductOrderLineSubscriptionEndDateRequest_V1).",
     fields: [
       { arg: "customerId", element: "CustomerId", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "IRMA customer ID." },
-      { arg: "productId", element: "ProductId", type: "xsString", required: true, description: "IRMA product code." },
+      { arg: "productId", element: "ProductId", type: "xsString", required: true, maxLength: 50, description: "IRMA product code." },
       { arg: "orderId", element: "OrderId", type: "integer", min: -2147483648, max: 2147483647, description: "IRMA order ID." },
     ],
   },
@@ -269,7 +269,7 @@ export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
     request: "GetContactRequest_V1",
     response: "ContactResponse_V1",
     tier: "sensitive",
-    description: "Sensitive (PII). Read a contact (IRMA GetContactRequest_V1). The gateway should restrict this tool to admins.",
+    description: "Sensitive (PII). Read a contact (IRMA GetContactRequest_V1). Tier is advisory; the gateway must classify this tool.",
     fields: [
       { arg: "customerId", element: "CustomerId", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "IRMA customer ID." },
       { arg: "contactId", element: "ContactId", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "IRMA contact ID." },
@@ -280,11 +280,11 @@ export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
     request: "GetContactsByCustomerIdAndSearchParametersRequest_V1",
     response: "ContactResponsePagingResult_V1",
     tier: "sensitive",
-    description: "Sensitive (PII). Search customer contacts (IRMA GetContactsByCustomerIdAndSearchParametersRequest_V1). The gateway should restrict this tool to admins.",
+    description: "Sensitive (PII). Search customer contacts (IRMA GetContactsByCustomerIdAndSearchParametersRequest_V1). Tier is advisory; the gateway must classify this tool.",
     fields: [
       { arg: "customerId", element: "CustomerId", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "IRMA customer ID." },
       { arg: "searchParameters", element: "SearchParameters", type: "object", required: true, description: "Search criteria. Pass an empty object for an unfiltered search.", fields: [
-        { arg: "keyword", element: "KeyWord", type: "xsString", nullable: true, description: "Search text for display name, email, or phone number." },
+        { arg: "keyword", element: "KeyWord", type: "xsString", nullable: true, maxLength: 100, description: "Search text for display name, email, or phone number." },
         { arg: "enabledSystemNotification", element: "EnabledSystemNotification", type: "xsString", nullable: true, description: "Filter by enabled system notification.", enum: [
           "Primary", "Management", "Financial", "Technical",
           "Commercial", "HelpDesk247", "Security", "OrderStatusUpdates",
@@ -304,7 +304,7 @@ export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
     request: "CustomerInvoiceCatalogRequest_V1",
     response: "CustomerInvoiceCatalogResponse_V1",
     tier: "sensitive",
-    description: "Sensitive (financial). List customer invoices (IRMA CustomerInvoiceCatalogRequest_V1). The gateway should restrict this tool to admins.",
+    description: "Sensitive (financial). List customer invoices (IRMA CustomerInvoiceCatalogRequest_V1). Tier is advisory; the gateway must classify this tool.",
     fields: [
       { arg: "customerId", element: "CustomerId", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "IRMA customer ID." },
     ],
@@ -314,10 +314,11 @@ export const IRMA_REALTIME_SPECS: IrmaRealtimeSpec[] = [
     request: "CustomerInvoiceDocumentRequest_V1",
     response: "CustomerInvoiceDocumentResponse_V1",
     tier: "sensitive",
-    description: "Sensitive (financial). Read an invoice document (IRMA CustomerInvoiceDocumentRequest_V1). The gateway should restrict this tool to admins.",
+    maxInlineBytes: 5 * 1024 * 1024,
+    description: "Sensitive (financial). Read an invoice document (IRMA CustomerInvoiceDocumentRequest_V1). Tier is advisory; the gateway must classify this tool.",
     fields: [
       { arg: "customerId", element: "CustomerId", type: "integer", required: true, min: -2147483648, max: 2147483647, description: "IRMA customer ID." },
-      { arg: "invoiceDocumentId", element: "InvoiceDocumentId", type: "xsString", required: true, minLength: 1, description: "Invoice document ID." },
+      { arg: "invoiceDocumentId", element: "InvoiceDocumentId", type: "xsString", required: true, minLength: 1, maxLength: 100, description: "Invoice document ID." },
     ],
   },
 ];

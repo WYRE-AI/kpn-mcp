@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseXml, readGrexxStatus, renderRealtimeBody, type GrexxClient } from "@wyre-ai/node-kpn";
 import { handleToolCall } from "../handlers/index.js";
+import { maskSecrets } from "../handlers/grexx-realtime.js";
 import { MASK } from "../handlers/masking.js";
 import type { ToolResult } from "../handlers/results.js";
 import { GREXX_TOOLS } from "../tools/grexx.js";
@@ -201,7 +202,15 @@ describe("IRMA realtime reads", () => {
     ["irma_search_contacts", { customerId: 1, offset: 0 }, /searchParameters.*required/],
     ["irma_search_contacts", { customerId: 1, offset: 0, searchParameters: [] }, /searchParameters.*object/],
     ["irma_search_contacts", { customerId: 1, offset: 0, searchParameters: { enabledSystemNotification: "All" } }, /enabledSystemNotification.*Primary/],
-  ] as const)("%s rejects invalid XSD arguments (%j)", async (tool, args, message) => {
+    ["irma_planned_line", { houseNr: 1, isRoomNumberKnown: false, zipCode: "x".repeat(11) }, /zipCode.*at most 10/],
+    ["irma_planned_line", { houseNr: 1, isRoomNumberKnown: false, houseNrExtension: "x".repeat(11) }, /houseNrExtension.*at most 10/],
+    ["irma_planned_line", { houseNr: 1, isRoomNumberKnown: false, roomNumber: "x".repeat(21) }, /roomNumber.*at most 20/],
+    ["irma_search_contacts", { customerId: 1, offset: 0, searchParameters: { keyword: "x".repeat(101) } }, /keyword.*at most 100/],
+    ["irma_ms_subscription_end_date", { customerId: 1, productId: "x".repeat(51) }, /productId.*at most 50/],
+    ["irma_get_invoice_document", { customerId: 1, invoiceDocumentId: "x".repeat(101) }, /invoiceDocumentId.*at most 100/],
+    ["irma_monthly_usage", { year: 2026, month: 11, type: "x".repeat(11) }, /type.*at most 10/],
+    ["irma_monthly_usage", { year: 2026, month: 11, type: "Other" }, /type.*VoIP, Mobile/],
+  ] as const)("%s rejects invalid arguments (%j)", async (tool, args, message) => {
     const { client, postRealtime } = stub("<Unused/>");
     const result = await handleToolCall({ grexx: client }, tool, args);
     expect(result).toHaveProperty("isError", true);
@@ -253,14 +262,16 @@ describe("IRMA realtime reads", () => {
     const secrets = [
       "Password", "SipPassword", "VoicemailPassword", "BroadSoftPassword", "BgpPassword", "InitialPassword",
       "VoicemailPin", "VoicemailCode", "Puk", "Puk2", "Puc1", "Pin", "Pin2", "ActivationCode", "ConfirmationCode",
-      "SipSecret", "SharedSecret",
+      "SipSecret", "SharedSecret", "Pincode", "PinCode", "PukCode", "Passcode", "Passphrase",
+      "Token", "AccessToken", "ApiKey", "ServiceApiKey", "Api_Key", "ServiceApi_Key",
     ];
     const xml = secrets.map((key) => `<${key}>secret-value</${key}>`).join("");
     const { client } = stub(
       "<GetMobilePreferencesResponse_V1>" + xml +
       "<Outer><Entry>" + xml +
       "<Username>demo</Username><SipUsername>sip-demo</SipUsername><SipUri>sip:demo@example.invalid</SipUri>" +
-      "<SipDomain>example.invalid</SipDomain><BlockVoicemail>false</BlockVoicemail></Entry><Entry><Pin>another-secret</Pin></Entry>" +
+      "<SipDomain>example.invalid</SipDomain><BlockVoicemail>false</BlockVoicemail>" +
+      "<PinnedAt>2026-11-01</PinnedAt><Tokens>2</Tokens></Entry><Entry><Pin>another-secret</Pin></Entry>" +
       "</Outer></GetMobilePreferencesResponse_V1>"
     );
     const result = await handleToolCall({ grexx: client }, "irma_mobile_preferences", { orderId: 1 });
@@ -271,15 +282,60 @@ describe("IRMA realtime reads", () => {
         ...masked,
         Outer: { Entry: [{
           ...masked, Username: "demo", SipUsername: "sip-demo", SipUri: "sip:demo@example.invalid",
-          SipDomain: "example.invalid", BlockVoicemail: "false",
+          SipDomain: "example.invalid", BlockVoicemail: "false", PinnedAt: "2026-11-01", Tokens: "2",
         }, { Pin: MASK }] },
       },
     });
   });
+
+  it("masks entire IRMA secret arrays and objects and preserves empty strings", async () => {
+    const { client } = stub(
+      "<GetMobilePreferencesResponse_V1>" +
+      "<Pin>1</Pin><Pin>2</Pin><Password><Value>x</Value></Password><Token/>" +
+      "</GetMobilePreferencesResponse_V1>"
+    );
+    const result = await handleToolCall({ grexx: client }, "irma_mobile_preferences", { orderId: 1 });
+    expect(JSON.parse(resultText(result))).toMatchObject({
+      secretsMasked: true,
+      data: { Pin: MASK, Password: MASK, Token: "" },
+    });
+  });
+
+  it("keeps default Grexx masking limited to non-empty string leaves", () => {
+    expect(maskSecrets({ Pin: ["1"], Outer: { Pin: "2", Password: "" } })).toEqual({
+      Pin: ["1"], Outer: { Pin: MASK, Password: "" },
+    });
+  });
+
+  it.each([
+    { bytes: 5 * 1024 * 1024 - 1, tooLarge: false },
+    { bytes: 5 * 1024 * 1024, tooLarge: false },
+    { bytes: 5 * 1024 * 1024 + 1, tooLarge: true },
+  ])("checks invoice document size at $bytes decoded bytes", async ({ bytes, tooLarge }) => {
+    const base64 = Buffer.alloc(bytes, 0x78).toString("base64");
+    const { client } = stub(
+      "<CustomerInvoiceDocumentResponse_V1>" +
+      `<Document>${base64.slice(0, 64)}\n${base64.slice(64)}</Document>` +
+      "</CustomerInvoiceDocumentResponse_V1>"
+    );
+    const result = await handleToolCall({ grexx: client }, "irma_get_invoice_document", {
+      customerId: 1, invoiceDocumentId: "doc-1",
+    });
+    if (tooLarge) {
+      expect(result).toHaveProperty("isError", true);
+      expect(resultText(result)).toBe(`Invoice document is too large to return inline (${bytes} bytes > 5 MiB limit).`);
+    } else {
+      expect(result).not.toHaveProperty("isError", true);
+      expect(JSON.parse(resultText(result)).data.Document.replace(/\s/g, "")).toBe(base64);
+    }
+  });
 });
 
 it("registers exactly the IRMA spec tools with their read-only annotations and tiers", () => {
-  const sensitive = ["irma_get_contact", "irma_search_contacts", "irma_list_invoices", "irma_get_invoice_document"];
+  const sensitive = [
+    "irma_monthly_usage", "irma_cloud_tenant", "irma_get_contact", "irma_search_contacts",
+    "irma_list_invoices", "irma_get_invoice_document",
+  ];
   const names = CASES.map(({ tool }) => tool);
   expect(IRMA_TOOLS.map(({ name }) => name)).toEqual(names);
   expect(IRMA_REALTIME_SPECS.map(({ tool }) => tool)).toEqual(names);
@@ -293,7 +349,10 @@ it("registers exactly the IRMA spec tools with their read-only annotations and t
     expect(IRMA_TOOL_TIERS[tool.name]).toBe(sensitive.includes(tool.name) ? "sensitive" : "read");
     expect(tool.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true, openWorldHint: true });
     if (sensitive.includes(tool.name)) {
-      expect(tool.description).toMatch(/^Sensitive \((PII|financial)\).*gateway should restrict this tool to admins/);
+      const category = tool.name === "irma_monthly_usage" ? "usage data"
+        : tool.name.includes("invoice") ? "financial" : "PII";
+      expect(tool.description?.startsWith(`Sensitive (${category}).`)).toBe(true);
+      expect(tool.description).toContain("Tier is advisory; the gateway must classify this tool.");
     }
   }
 });

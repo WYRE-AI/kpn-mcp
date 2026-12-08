@@ -44,7 +44,9 @@ See `docs/DESIGN.md` for that catalog. Gated MSM writes still require confirmati
 ### Routit IRMA tools
 
 These 28 read-only tools use the same Grexx OAuth credentials and `POST /realtime`.
-The gateway should restrict tools in the `sensitive` tier to admins.
+The gateway must classify the sensitive tool names in its own configuration (WYREAI-2034).
+`_meta["ai.wyre/tier"]` is advisory metadata only and is not enforced by this server
+or read by the gateway today.
 
 | Wire name | IRMA message | Tier | Description |
 |---|---|---|---|
@@ -54,7 +56,7 @@ The gateway should restrict tools in the `sensitive` tier to admins.
 | `irma_planned_line` | `PlannedLineRequest_V3` | read | Read planned line details. |
 | `irma_cuf_overview` | `CufOverviewRequest_V1` | read | Read the CUF overview. |
 | `irma_clean_internet_info` | `GetCleanInternetInfoRequest_V1` | read | Read Clean Internet details. |
-| `irma_monthly_usage` | `GetMonthlyUsageRequest_V2` | read | Read monthly usage. |
+| `irma_monthly_usage` | `GetMonthlyUsageRequest_V2` | sensitive | Read monthly usage. |
 | `irma_mobile_total_usage` | `GetMobileSubscriptionTotalUsageRequest_V1` | read | Read total mobile subscription usage. |
 | `irma_voip_usage` | `GetVoipUsageRequest_V1` | read | Read VoIP usage. |
 | `irma_voip_total_usage` | `GetVoipTotalUsageRequest_V1` | read | Read total VoIP usage. |
@@ -63,7 +65,7 @@ The gateway should restrict tools in the `sensitive` tier to admins.
 | `irma_mobile_fixed_ip` | `GetMobileFixedIPRequest_V1` | read | Read mobile fixed IP details. |
 | `irma_mobile_module` | `GetMobileModuleRequest_V1` | read | Read mobile module details. |
 | `irma_hip_phone_number_orders` | `GetHipPhoneNumberOrdersRequest_V1` | read | Read phone number order details. |
-| `irma_cloud_tenant` | `CloudTenantRequest_V2` | read | Read cloud tenant details. |
+| `irma_cloud_tenant` | `CloudTenantRequest_V2` | sensitive | Read cloud tenant details. |
 | `irma_ms_tenant_exists` | `MicrosoftTenantExistsCheckRequest_V1` | read | Check whether a tenant exists. |
 | `irma_ms_tenant_availability` | `MicrosoftTenantAvailabilityCheckRequest_V1` | read | Check tenant name availability. |
 | `irma_ms_tenant_domain_ownership` | `MicrosoftTenantDomainOwnershipCheckRequest_V1` | read | Check tenant domain ownership. |
@@ -77,10 +79,17 @@ The gateway should restrict tools in the `sensitive` tier to admins.
 | `irma_list_invoices` | `CustomerInvoiceCatalogRequest_V1` | sensitive | List customer invoices. |
 | `irma_get_invoice_document` | `CustomerInvoiceDocumentRequest_V1` | sensitive | Read an invoice document. |
 
-Responses mask `Pin`, `Puk`, and `Puc` (including a trailing digit), eSIM
-`ActivationCode` and `ConfirmationCode`, keys ending in `Password` or `Secret`,
-and `VoicemailPin` and `VoicemailCode`. Matching is case-insensitive, including
-in nested response data.
+`irma_cloud_tenant` returns PII in `FirstName`, `LastName`, and `EmailAddress`.
+`irma_monthly_usage` returns an `ExportUrl` for a per-number usage CSV. The spec
+gives the link a five-minute lifetime and leaves authentication unspecified.
+Treat it as a bearer link that may give anyone who holds it access to the CSV.
+
+IRMA responses mask `Pin`, `Puk`, and `Puc` (including a trailing digit), eSIM
+`ActivationCode` and `ConfirmationCode`, `VoicemailPin`, `VoicemailCode`,
+`PinCode`, `PukCode`, `Passcode`, and `Passphrase`. They also mask keys ending
+in `Password`, `Secret`, `Token`, `ApiKey`, or `Api_Key`. Matching is
+case-insensitive and masks the entire value, including arrays and objects.
+Empty strings are preserved. Invoice documents above 5 MiB are rejected.
 
 The sidecar never builds a `/interfaces/routit/` URL and refuses one from either source:
 `X-Grexx-Api-Url` must use a path under `/interfaces/kpn/`, and a `KPN_GREXX_BASE_URL`
