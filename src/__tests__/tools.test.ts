@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIRM_ARG } from "../elicitation.js";
 import { listToolsResult } from "../mcp-server.js";
 import { GREXX_TOOLS, LEGACY_TOOLS, TOOLS, TOOL_NAMES } from "../tools/index.js";
+import { IRMA_TOOLS } from "../tools/irma-realtime.js";
 
 const GREXX_ORDER = [
   "kpn_grexx_test_connection",
@@ -82,9 +83,9 @@ function schemaOf(name: string) {
 }
 
 describe("default Grexx surface", () => {
-  it("serves the phase-1 Grexx tools in order and nothing from developer.kpn.com", () => {
-    expect(TOOLS).toBe(GREXX_TOOLS);
-    expect(TOOL_NAMES).toEqual(GREXX_ORDER);
+  it("serves Grexx tools followed by IRMA tools in order", () => {
+    expect(GREXX_TOOLS.map(({ name }) => name)).toEqual(GREXX_ORDER);
+    expect(TOOL_NAMES).toEqual([...GREXX_ORDER, ...IRMA_TOOLS.map(({ name }) => name)]);
     expect(TOOL_NAMES).not.toContain("kpn_disturbances_check");
     expect(TOOL_NAMES).not.toContain("kpn_mobile_sim_block");
   });

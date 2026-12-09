@@ -14,7 +14,8 @@ import {
   resolveEnvCredentials,
   resolveGatewayCredentials,
 } from "../mcp-server.js";
-import { GREXX_TOOLS, TOOLS } from "../tools/index.js";
+import { TOOLS } from "../tools/index.js";
+import { IRMA_TOOLS } from "../tools/irma-realtime.js";
 
 const BASE = "https://service-accept.grexx.today/interfaces/kpn/example/";
 const TOKEN = "https://service-accept.grexx.today/oauth/access_token";
@@ -233,7 +234,6 @@ describe("resolveEnvCredentials", () => {
 describe("stateless tool surface", () => {
   it("returns the module-scope TOOLS array by reference every time", () => {
     expect(listToolsResult().tools).toBe(TOOLS);
-    expect(listToolsResult().tools).toBe(GREXX_TOOLS);
     expect(listToolsResult().tools).toBe(listToolsResult().tools);
   });
 
@@ -261,6 +261,7 @@ describe("stateless tool surface", () => {
       "kpn_grexx_mobile_usage",
       "kpn_grexx_mobile_orders",
       "kpn_grexx_available_portings",
+      ...IRMA_TOOLS.map(({ name }) => name),
     ]);
   });
 });

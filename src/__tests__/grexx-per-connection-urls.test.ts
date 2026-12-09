@@ -189,3 +189,91 @@ describe("gateway tools/call builds the SDK client from the header URLs", () => 
     expect(built[0]?.ssrfGuard).toBeUndefined();
   });
 });
+
+describe("RoutIT interface path (WYREAI-725)", () => {
+  let mcpHandler: McpHttpHandler;
+  let server: http.Server;
+  let base: string;
+
+  beforeAll(async () => {
+    process.env.KPN_GREXX_TOKEN_URL = ENV_TOKEN;
+    mcpHandler = createMcpHandler(makeMcpServerFactory({ gatewayMode: true }), { legacy: "stateless" });
+    const handle = toNodeHandler(mcpHandler);
+    server = http.createServer((req, res) => {
+      void handle(req as unknown as Parameters<typeof handle>[0], res);
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", () => {
+        const addr = server.address();
+        base = `http://127.0.0.1:${typeof addr === "object" && addr ? addr.port : 0}`;
+        resolve();
+      });
+    });
+  });
+
+  afterAll(async () => {
+    delete process.env.KPN_GREXX_BASE_URL;
+    delete process.env.KPN_GREXX_TOKEN_URL;
+    await mcpHandler.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  beforeEach(() => {
+    built.length = 0;
+  });
+
+  async function callIrma(headers: Record<string, string>): Promise<{ status: number; body: string }> {
+    const res = await fetch(`${base}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2025-06-18",
+        ...headers,
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "irma_vps_templates", arguments: {} },
+      }),
+    });
+    return { status: res.status, body: await res.text() };
+  }
+
+  it("an IRMA tool uses the same Grexx credentials and env URLs as kpn_grexx_*", async () => {
+    process.env.KPN_GREXX_BASE_URL = ENV_BASE;
+    await callIrma(CREDS);
+    expect(built).toHaveLength(1);
+    expect(built[0]).toMatchObject({ username: "tenant-user", password: "tenant-secret", baseUrl: ENV_BASE, tokenUrl: ENV_TOKEN });
+  });
+
+  it("refuses a RoutIT API URL header before building a client for an IRMA tool", async () => {
+    process.env.KPN_GREXX_BASE_URL = ENV_BASE;
+    const { body } = await callIrma({
+      ...CREDS,
+      "X-Grexx-Api-Url": "https://service.grexx.today/interfaces/routit/abc/",
+      "X-Grexx-Token-Url": PROD_TOKEN,
+    });
+    // Rejected credentials never reach a client (the HTTP transport answers 400;
+    // see the resolveGatewayCredentials test above for the message).
+    expect(body).toContain('"isError":true');
+    expect(built).toHaveLength(0);
+  });
+
+  it("refuses a RoutIT API URL from the environment before building a client", async () => {
+    process.env.KPN_GREXX_BASE_URL = "https://service-accept.grexx.today/interfaces/Routit/abc/";
+    const { body } = await callIrma(CREDS);
+    expect(body).toContain("RoutIT interface path is not supported");
+    expect(built).toHaveLength(0);
+  });
+
+  it("isRoutitInterfaceUrl matches only the RoutIT interface path", async () => {
+    const { isRoutitInterfaceUrl } = await import("../mcp-server.js");
+    expect(isRoutitInterfaceUrl("https://service.grexx.today/interfaces/routit/1/")).toBe(true);
+    expect(isRoutitInterfaceUrl("https://service.grexx.today/interfaces/routit")).toBe(true);
+    expect(isRoutitInterfaceUrl(PROD_API)).toBe(false);
+    expect(isRoutitInterfaceUrl("https://service.grexx.today/interfaces/kpn/routit/1/")).toBe(false);
+    expect(isRoutitInterfaceUrl("not a url")).toBe(false);
+  });
+});

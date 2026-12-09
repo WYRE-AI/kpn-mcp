@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<GetMobileFixedIPResponse_V1>
+  <FixedIP>192.0.2.42</FixedIP>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+</GetMobileFixedIPResponse_V1>

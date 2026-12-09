@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<RouterAccessListSelectOptionsResponse_V1>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <RouterAccessLists>
+    <SelectOption_V1>
+      <Id>1</Id>
+      <Value>Office access</Value>
+    </SelectOption_V1>
+  </RouterAccessLists>
+</RouterAccessListSelectOptionsResponse_V1>

@@ -31,7 +31,7 @@ const CRED_HEADERS = {
   'X-KPN-Grexx-Password': 'gateway-grexx-password',
 };
 
-/** Grexx tools: node-kpn builder tools first, then the XSD-spec realtime tools. */
+/** Default tools in list order: Grexx followed by Routit IRMA. */
 const EXPECTED_TOOLS = [
   'kpn_grexx_test_connection',
   'kpn_grexx_zipcode_check',
@@ -48,6 +48,34 @@ const EXPECTED_TOOLS = [
   'kpn_grexx_mobile_usage',
   'kpn_grexx_mobile_orders',
   'kpn_grexx_available_portings',
+  'irma_product_price_details',
+  'irma_related_products',
+  'irma_upgrade_info',
+  'irma_planned_line',
+  'irma_cuf_overview',
+  'irma_clean_internet_info',
+  'irma_monthly_usage',
+  'irma_mobile_total_usage',
+  'irma_voip_usage',
+  'irma_voip_total_usage',
+  'irma_mobile_call_forwardings',
+  'irma_mobile_preferences',
+  'irma_mobile_fixed_ip',
+  'irma_mobile_module',
+  'irma_hip_phone_number_orders',
+  'irma_cloud_tenant',
+  'irma_ms_tenant_exists',
+  'irma_ms_tenant_availability',
+  'irma_ms_tenant_domain_ownership',
+  'irma_ms_subscription_end_date',
+  'irma_vps_templates',
+  'irma_alarm247_select_options',
+  'irma_camera_verification_select_options',
+  'irma_router_access_list_select_options',
+  'irma_get_contact',
+  'irma_search_contacts',
+  'irma_list_invoices',
+  'irma_get_invoice_document',
 ];
 
 const failures = [];
@@ -208,7 +236,7 @@ async function legacyLeg() {
   const toolsRes = await legacyPost({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
   check('tools/list HTTP 200', toolsRes.status === 200, `status=${toolsRes.status}`);
   const tools = (await mcpBody(toolsRes))?.result?.tools ?? [];
-  check('tools/list returns the phase-1 Grexx tools',
+  check('tools/list returns the default Grexx and IRMA tools',
     tools.length === EXPECTED_TOOLS.length && EXPECTED_TOOLS.every((name, index) => tools[index]?.name === name),
     `count=${tools.length} names=${tools.map((tool) => tool.name).join(',')}`);
   return tools;
@@ -231,7 +259,7 @@ async function modernLeg() {
   check('client negotiated the 2026-07-28 era', negotiated === '2026-07-28', `negotiated=${negotiated}`);
 
   const { tools } = await client.listTools();
-  check('tools/list returns the phase-1 Grexx tools',
+  check('tools/list returns the default Grexx and IRMA tools',
     tools.length === EXPECTED_TOOLS.length && EXPECTED_TOOLS.every((name, index) => tools[index]?.name === name),
     `count=${tools.length} names=${tools.map((tool) => tool.name).join(',')}`);
   await client.close();

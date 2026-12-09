@@ -25,6 +25,14 @@ Releases are cut by semantic-release from Conventional Commits.
 
 ### Added
 
+- 28 read-only Routit IRMA realtime tools (WYREAI-725), served by default with the
+  existing Grexx OAuth credentials. Requests follow the vendor XSDs. Six tools
+  covering cloud tenants, monthly usage, contacts, and invoices carry the
+  `sensitive` tier. The gateway must classify these tool names in its own
+  configuration (WYREAI-2034). `_meta["ai.wyre/tier"]` is advisory metadata only
+  and is not enforced by this server or read by the gateway today. IRMA responses
+  mask whole secret values, and invoice documents above 5 MiB are rejected.
+
 - 11 Grexx IRMA realtime tools built from the portal request XSDs: `kpn_grexx_carrier_info`,
   `kpn_grexx_radius_check`, `kpn_grexx_ras_check`, `kpn_grexx_start_line_diagnose`,
   `kpn_grexx_customer_data`, `kpn_grexx_order_summary`, `kpn_grexx_get_sim`,

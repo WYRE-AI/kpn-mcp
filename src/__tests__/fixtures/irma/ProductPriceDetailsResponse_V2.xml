@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ProductPriceDetailsResponse_V2>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <ProductsPriceDetails>
+    <ProductPriceDetails_V2>
+      <ProductCode>DEMO-101</ProductCode>
+      <ProductName>Fiber 100</ProductName>
+      <GrossPrice>24.95</GrossPrice>
+      <NettPrice>24.95</NettPrice>
+      <Discount>0.00</Discount>
+      <SetupCosts>0.00</SetupCosts>
+      <CancelCosts>0.00</CancelCosts>
+      <SlaLevel>Nvt</SlaLevel>
+      <ContractDuration>12</ContractDuration>
+      <ProductType>Fiber</ProductType>
+      <CommercialProductTypeName>Business fiber</CommercialProductTypeName>
+      <ProductGroup>Unknown</ProductGroup>
+    </ProductPriceDetails_V2>
+  </ProductsPriceDetails>
+</ProductPriceDetailsResponse_V2>

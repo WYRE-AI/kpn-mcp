@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<MicrosoftTenantAvailabilityCheckResponse_V1>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <IsTenantAvailable>true</IsTenantAvailable>
+  <IsTenantOwned>false</IsTenantOwned>
+  <IsGrantTenantUsageRequired>false</IsGrantTenantUsageRequired>
+  <IsAcceptanceMcaRequired>false</IsAcceptanceMcaRequired>
+  <IsTenantRenamedAccordingMicrosoft>false</IsTenantRenamedAccordingMicrosoft>
+  <IsDnsBoardingNeeded>false</IsDnsBoardingNeeded>
+  <DnsBoardingRecordName>_verify.example.invalid</DnsBoardingRecordName>
+  <DnsBoardingRecordValue>example-verification</DnsBoardingRecordValue>
+</MicrosoftTenantAvailabilityCheckResponse_V1>

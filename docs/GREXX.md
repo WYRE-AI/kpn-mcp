@@ -29,7 +29,7 @@ Token minting is the `^2.0.1` behavior from
 [node-kpn#4](https://github.com/WYRE-AI/node-kpn/pull/4).
 Legacy tools keep importing `KpnClient` from `@wyre-ai/node-kpn/legacy`.
 
-## Tools (15)
+## Grexx tools (15)
 
 | Tool | IRMA request | SDK |
 |---|---|---|
@@ -80,13 +80,23 @@ Error text never includes a raw response body: node-kpn uses the body as the mes
 
 The ten reads passed IRMA XSD validation. Returned data: customer_data, order_summary, ras_check and radius_check (FTTH order 11640032), mobile_orders, available_portings, carrier_info (9999ZZ 1). IRMA errors from the shared acceptatie data: get_sim (no active SIM on any test order), mobile_settings ("Unexpected error."), mobile_usage (NinaResponse 68). start_line_diagnose was not sent.
 
+## Routit IRMA realtime reads (28)
+
+The `irma_*` tools are defined in [src/tools/irma-realtime.ts](../src/tools/irma-realtime.ts)
+from the vendor realtime XSDs. They share the Grexx OAuth client and `POST /realtime`.
+Per-connection API paths must be under `/interfaces/kpn/`, and a `KPN_GREXX_BASE_URL` under
+`/interfaces/routit/` is refused before any request is sent. The [README tool table](../README.md#routit-irma-tools)
+lists the messages and tiers. The gateway must classify the sensitive tool names in its own
+configuration (WYREAI-2034). `_meta["ai.wyre/tier"]` is advisory metadata only and is not
+enforced by this server or read by the gateway today.
+
 ## Not registered
 
 Queued calls, OrderModule, and Proxymodule notifications are out of scope: their results arrive asynchronously on a partner-hosted endpoint.
 
 ## Legacy surface
 
-`KPN_LEGACY_DEVELOPER_API=1` appends the 23 developer.kpn.com tools after the Grexx tools. That flag is read when the process starts. Legacy tools import `KpnClient` from `@wyre-ai/node-kpn/legacy` and still use `KPN_CLIENT_ID` / `KPN_CLIENT_SECRET` (and the optional MSM pair). With the flag off, those names are unknown on `tools/call`.
+`KPN_LEGACY_DEVELOPER_API=1` appends the 23 developer.kpn.com tools after the Grexx and Routit IRMA tools. That flag is read when the process starts. Legacy tools import `KpnClient` from `@wyre-ai/node-kpn/legacy` and still use `KPN_CLIENT_ID` / `KPN_CLIENT_SECRET` (and the optional MSM pair). With the flag off, those names are unknown on `tools/call`.
 
 ## Serving
 

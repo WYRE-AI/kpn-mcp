@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<PlannedLineResponse_V3>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <PlannedLines>
+    <PlannedLine_V6>
+      <RoomNumber>2</RoomNumber>
+      <NlsType>Nls1</NlsType>
+      <CarrierPlanDate>2026-12-15T00:00:00Z</CarrierPlanDate>
+      <DeliveryDate>2026-12-15T00:00:00Z</DeliveryDate>
+      <CarrierHasDate>2026-12-15T00:00:00Z</CarrierHasDate>
+      <CivilDate>2026-12-15T00:00:00Z</CivilDate>
+      <TechnologyPlanDate>2026-12-15T00:00:00Z</TechnologyPlanDate>
+      <CopperOffEndOfSaleDate>2026-12-15T00:00:00Z</CopperOffEndOfSaleDate>
+      <CopperOffEndOfLifeDate>2026-12-15T00:00:00Z</CopperOffEndOfLifeDate>
+      <WbaRealisationDate>2026-12-15T00:00:00Z</WbaRealisationDate>
+      <ConstructionType>Unknown</ConstructionType>
+      <BuildingType>Unknown</BuildingType>
+      <PassiveConnectionPermission>Unknown</PassiveConnectionPermission>
+      <TechnologyStatus>Unknown</TechnologyStatus>
+      <PlannedLineStatus>Unknown</PlannedLineStatus>
+      <IsBisHas>false</IsBisHas>
+      <MaxDownSpeed>100</MaxDownSpeed>
+      <MaxUpSpeed>100</MaxUpSpeed>
+      <Technology>UNKNOWN</Technology>
+    </PlannedLine_V6>
+  </PlannedLines>
+</PlannedLineResponse_V3>

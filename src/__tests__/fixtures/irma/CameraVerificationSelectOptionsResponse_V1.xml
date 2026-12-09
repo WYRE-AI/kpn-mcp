@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<CameraVerificationSelectOptionsResponse_V1>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <CameraBrands>
+    <SelectOption_V1>
+      <Id>1</Id>
+      <Value>Generic camera</Value>
+    </SelectOption_V1>
+  </CameraBrands>
+</CameraVerificationSelectOptionsResponse_V1>

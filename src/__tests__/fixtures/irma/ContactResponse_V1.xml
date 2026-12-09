@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ContactResponse_V1>
+  <ContactId>345678</ContactId>
+  <DisplayName>Example Contact</DisplayName>
+  <Email>contact@example.invalid</Email>
+  <Phone1>+12025550102</Phone1>
+  <IsUserContact>false</IsUserContact>
+  <NotificationPreferences>
+    <EnabledSystemNotifications>Primary</EnabledSystemNotifications>
+    <EnabledThresholdAlerts>CustomerVoipBlockingLimit</EnabledThresholdAlerts>
+  </NotificationPreferences>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+</ContactResponse_V1>

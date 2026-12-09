@@ -23,7 +23,7 @@ import { Server } from "@modelcontextprotocol/server";
 import type { McpServerFactory } from "@modelcontextprotocol/server";
 import { GrexxClient, GrexxConfigError, assertGrexxAllowedUrl } from "@wyre-ai/node-kpn";
 import { KpnClient } from "@wyre-ai/node-kpn/legacy";
-import { handleToolCall, type ToolClients } from "./handlers/index.js";
+import { handleToolCall, isGrexxTool, type ToolClients } from "./handlers/index.js";
 import { errorResult } from "./handlers/results.js";
 import { LEGACY_DEVELOPER_API_ENABLED, TOOLS } from "./tools/index.js";
 import { logger } from "./utils/logger.js";
@@ -380,12 +380,33 @@ export function listToolsResult(): { tools: typeof TOOLS } {
   return { tools: TOOLS };
 }
 
+/**
+ * The legacy RoutIT interface path. Header URLs are already limited to
+ * `/interfaces/kpn/` by node-kpn; this also refuses it from the environment
+ * (operator-set, not allowlisted) so no tool posts there.
+ */
+const ROUTIT_INTERFACE_PATH = /^\/interfaces\/routit(?:\/|$)/i;
+
+/** True when the URL's path is under the refused RoutIT interface. Unparseable URLs are left to the SDK. */
+export function isRoutitInterfaceUrl(url: string): boolean {
+  try {
+    return ROUTIT_INTERFACE_PATH.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
+
 /** Construct the OAuth client, rejecting missing base URLs before delegating validation to the SDK. */
 function grexxClient(creds: GrexxCredentials): GrexxClient {
   if (!creds.baseUrl) {
     throw new GrexxConfigError(
       "KPN_GREXX_BASE_URL is required and must be a non-empty https URL " +
         "(or send X-Grexx-Api-Url and X-Grexx-Token-Url per connection)."
+    );
+  }
+  if (isRoutitInterfaceUrl(creds.baseUrl)) {
+    throw new GrexxConfigError(
+      "The Grexx API URL must be under /interfaces/kpn/. The RoutIT interface path is not supported."
     );
   }
   return new GrexxClient({
@@ -423,7 +444,7 @@ export function createMcpServer(credentials?: ResolvedCredentials): Server {
     const { name, arguments: args } = request.params;
     logger.debug("Tool call received", { tool: name });
     const toolName = typeof name === "string" ? name : "";
-    const grexxTool = toolName.startsWith("kpn_grexx_");
+    const grexxTool = isGrexxTool(toolName);
 
     if (grexxTool && !credentials?.grexx) {
       return errorResult(

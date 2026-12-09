@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Alarm247SelectOptionsResponse_V1>
+  <Status>
+    <Code>Success</Code>
+  </Status>
+  <AlarmPanelTypes>
+    <SelectOption_V1>
+      <Id>1</Id>
+      <Value>Standard panel</Value>
+    </SelectOption_V1>
+  </AlarmPanelTypes>
+</Alarm247SelectOptionsResponse_V1>
