@@ -90,6 +90,7 @@ Releases are cut by semantic-release from Conventional Commits.
   fallback. Grexx base and token URLs are environment-only; caller-supplied URL
   headers are rejected with HTTP 400.
 - Legacy tools use the `@wyre-ai/node-kpn/legacy` export.
+- Release images are now signed with cosign keyless signing (Sigstore, GitHub OIDC), by digest. The release workflow pin moves to `WYRE-AI/reusable-workflows@4c8ca03`, and the caller grants `actions: read` where it was missing. See "Verifying the image" in the README.
 
 ### Notes
 
