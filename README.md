@@ -154,6 +154,13 @@ Grexx environment, such as production:
 - **Redirects are refused:** any 3xx fails the call.
 - Every other URL header name (`X-KPN-Grexx-Base-Url`, ...) is still rejected with HTTP 400.
 
+### HTTP CORS
+
+By default, the HTTP server sends no `Access-Control-Allow-Origin` header.
+It echoes a browser's `Origin` only when it exactly matches an entry in
+`CORS_ALLOWED_ORIGINS`, a comma-separated list of case-sensitive origins
+such as `https://claude.ai, https://example.com`. Wildcards are unsupported.
+
 ### HTTP authentication
 
 `CONDUIT_S2S_SECRET` is required when `MCP_TRANSPORT=http`. If it is empty, the process
