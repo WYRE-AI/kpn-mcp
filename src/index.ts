@@ -161,6 +161,10 @@ function startStdioTransport(): void {
 /** Start dual-era HTTP serving with health routing, gateway credential gates, and graceful shutdown. */
 export async function startHttpTransport(): Promise<HttpTransport> {
   const { secret: s2sSecret, insecureDev } = resolveS2sSecret();
+  const allowedOrigins = process.env.CORS_ALLOWED_ORIGINS?.trim();
+  const corsOrigins = allowedOrigins
+    ? new Set(allowedOrigins.split(",").map((entry) => entry.trim()))
+    : undefined;
   const port = parseInt(process.env.MCP_HTTP_PORT || "8080", 10);
   // Loopback unless the operator opts into a wider bind. A wider bind is
   // honored only when CONDUIT_S2S_SECRET is a real secret. The insecure-dev
@@ -181,8 +185,16 @@ export async function startHttpTransport(): Promise<HttpTransport> {
   });
 
   const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    // CORS for claude.ai custom connectors — set on every response, before routing.
-    res.setHeader("Access-Control-Allow-Origin", "*");
+    if (corsOrigins) {
+      const vary = String(res.getHeader("Vary") ?? "").split(",");
+      if (!vary.some((field) => field.trim().toLowerCase() === "origin")) {
+        res.appendHeader("Vary", "Origin");
+      }
+      const origin = req.headers.origin;
+      if (origin && origin !== "*" && corsOrigins.has(origin)) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+      }
+    }
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE");
     res.setHeader("Access-Control-Allow-Headers", CORS_ALLOW_HEADERS);
     res.setHeader("Access-Control-Max-Age", "86400");
